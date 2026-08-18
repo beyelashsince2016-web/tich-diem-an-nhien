@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AN NHIEN BEAUTY - Quản Lý Tích Điểm & Nhân Viên</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: #fdf2f4; }
+        ::-webkit-scrollbar-thumb { background: #fbcfe8; border-radius: 4px; }
+    </style>
+</head>
+<body class="bg-[#FFF8FA] min-h-screen text-gray-800 pb-24">
+
+    <div id="loginScreen" class="fixed inset-0 bg-[#FFF0F3] z-50 flex items-center justify-center p-4">
+        <div class="bg-white/95 backdrop-blur-md w-full max-w-sm rounded-3xl p-7 shadow-2xl border border-pink-100 text-center">
+            <div class="w-16 h-16 bg-gradient-to-tr from-pink-500 to-rose-400 rounded-2xl flex items-center justify-center mx-auto mb-4 text-white text-2xl shadow-md shadow-pink-200">
+                <i class="fa-solid fa-lock"></i>
+            </div>
+            <h2 class="text-xl font-bold text-gray-900 mb-1">AN NHIEN BEAUTY</h2>
+            <p class="text-xs text-pink-500 mb-6 font-medium">Nhập mã PIN nội bộ để tiếp tục</p>
+            
+            <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4 text-left">
+                <div>
+                    <label class="block text-[11px] font-bold text-gray-400 mb-1 tracking-wider">TÊN NHÂN VIÊN</label>
+                    <input type="text" id="loginUser" required placeholder="Nhập tên của bạn..." class="w-full px-4 py-3 bg-pink-50/50 border border-pink-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-gray-400 mb-1 tracking-wider">MÃ PIN BẢO MẬT</label>
+                    <input type="password" maxlength="4" id="loginPin" required placeholder="••••" class="w-full px-4 py-3 bg-pink-50/50 border border-pink-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm tracking-widest text-center font-bold">
+                </div>
+                <div id="loginError" class="text-rose-500 text-xs font-medium text-center hidden">
+                    Mã PIN không chính xác! Vui lòng thử lại.
+                </div>
+                <button type="submit" class="w-full py-3.5 bg-gradient-to-r from-pink-500 to-rose-400 text-white font-bold rounded-2xl shadow-lg shadow-pink-200 hover:opacity-95 transition active:scale-98 text-sm cursor-pointer">
+                    Mở Khóa Hệ Thống <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div id="mainApp" class="max-w-md mx-auto min-h-screen bg-white shadow-xl flex flex-col justify-between hidden relative">
+        
+        <header class="bg-gradient-to-r from-pink-500 to-rose-400 text-white p-4 sticky top-0 z-20 shadow-md">
+            <div class="flex justify-between items-center mb-3">
+                <div class="flex items-center space-x-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center text-white">
+                        <i class="fa-solid fa-spa text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-base font-bold tracking-wide">AN NHIEN BEAUTY</h1>
+                        <p class="text-[11px] text-pink-100 font-medium" id="managerInfo">Đang tải...</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button onclick="syncDataFromCloud()" id="syncBtn" class="bg-white/20 hover:bg-white/30 text-white p-2 rounded-xl text-xs transition cursor-pointer" title="Đồng bộ dữ liệu">
+                        <i class="fa-solid fa-rotate"></i>
+                    </button>
+                    <button onclick="openModal('customerModal')" class="bg-white text-pink-600 px-3 py-2 rounded-2xl font-bold text-xs shadow-md hover:bg-pink-50 transition active:scale-95 flex items-center space-x-1 cursor-pointer">
+                        <i class="fa-solid fa-user-plus"></i>
+                        <span>Thêm Khách</span>
+                    </button>
+                    <button onclick="logout()" class="text-white/80 hover:text-white p-2 text-xs cursor-pointer" title="Khóa ứng dụng">
+                        <i class="fa-solid fa-lock text-base"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 bg-white/10 backdrop-blur rounded-2xl p-2.5 border border-white/20 text-center">
+                <div>
+                    <span class="block text-[10px] text-pink-100 uppercase font-bold">Tổng Khách Hàng</span>
+                    <span id="statTotalCust" class="text-base font-bold">0</span>
+                </div>
+                <div class="border-l border-white/20">
+                    <span class="block text-[10px] text-pink-100 uppercase font-bold">Khách VIP (>3Tr)</span>
+                    <span id="statVipCust" class="text-base font-bold text-yellow-200">0</span>
+                </div>
+            </div>
+
+            <div class="flex bg-white/10 p-1 rounded-2xl mt-3 text-xs font-bold">
+                <button onclick="switchTab('all')" id="tabAll" class="flex-1 py-2 rounded-xl bg-white text-pink-600 shadow-sm transition cursor-pointer">Tất Cả</button>
+                <button onclick="switchTab('vip')" id="tabVip" class="flex-1 py-2 rounded-xl text-white hover:bg-white/10 transition cursor-pointer">Khách VIP</button>
+                <button onclick="switchTab('inactive')" id="tabInactive" class="flex-1 py-2 rounded-xl text-white hover:bg-white/10 transition cursor-pointer">> 12 Tháng</button>
+            </div>
+            
+            <div class="mt-3 relative">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-pink-300">
+                    <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                </span>
+                <input type="text" id="searchInput" oninput="filterCustomers()" placeholder="Tìm tên hoặc SĐT khách hàng..." class="w-full pl-9 pr-4 py-2 bg-white/20 backdrop-blur placeholder-pink-200 text-white text-xs rounded-xl focus:outline-none focus:bg-white focus:text-gray-800 transition">
+            </div>
+        </header>
+
+        <main class="p-4 flex-grow overflow-y-auto mb-16">
+            <div id="customerList" class="space-y-3.5">
+                </div>
+
+            <div id="emptyState" class="hidden flex flex-col items-center justify-center py-16 text-center text-gray-300">
+                <div class="w-16 h-16 bg-pink-50 rounded-full flex items-center justify-center text-2xl mb-3 text-pink-300">
+                    <i class="fa-solid fa-folder-open"></i>
+                </div>
+                <p class="text-sm font-semibold text-gray-500">Không tìm thấy khách hàng nào</p>
+            </div>
+        </main>
+
+        <div id="customerModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-base font-bold text-gray-800 flex items-center">
+                        <i class="fa-solid fa-user-plus text-pink-500 mr-2"></i>Thêm Khách Hàng Mới
+                    </h3>
+                    <button onclick="closeModal('customerModal')" class="text-gray-400 hover:text-gray-600 w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form id="customerForm" onsubmit="addCustomer(event)" class="space-y-3.5">
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-500 mb-1">TÊN KHÁCH HÀNG *</label>
+                        <input type="text" id="custName" required placeholder="Ví dụ: Chị Lan Anh" class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-500 mb-1">SỐ ĐIỆN THOẠI *</label>
+                        <input type="tel" id="custPhone" required placeholder="0912345678" class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 mb-1">SỐ TIỀN DỊCH VỤ (VNĐ)</label>
+                            <input type="number" id="custAmount" placeholder="350000" class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 mb-1">KIỂU MI / GHI CHÚ</label>
+                            <input type="text" id="custNote" placeholder="Mi Katun cong C" class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-3.5 bg-gradient-to-r from-pink-500 to-rose-400 text-white font-bold rounded-xl shadow-lg shadow-pink-200 transition active:scale-98 text-sm mt-2 cursor-pointer">
+                        Tạo Thẻ (Tích 1 Ô Đầu Tiên)
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div id="checkinModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl">
+                <div class="flex justify-between items-center mb-2">
+                    <h3 class="text-base font-bold text-gray-800 flex items-center">
+                        <i class="fa-solid fa-circle-check text-pink-500 mr-2"></i>Check-in Lịch Làm Mới
+                    </h3>
+                    <button onclick="closeModal('checkinModal')" class="text-gray-400 hover:text-gray-600 w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <p id="checkinCustInfo" class="text-xs text-pink-600 font-semibold mb-4 bg-pink-50 p-2.5 rounded-xl border border-pink-100"></p>
+                
+                <form id="checkinForm" onsubmit="submitCheckin(event)" class="space-y-3.5">
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-500 mb-1">SỐ TIỀN DỊCH VỤ LẦN NÀY (VNĐ) *</label>
+                        <input type="number" id="checkinAmount" required placeholder="400000" class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-500 mb-1">GHI CHÚ / KIỂU MI LẦN NÀY</label>
+                        <input type="text" id="checkinNote" placeholder="Dặm mi / Mi thiết kế..." class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm">
+                    </div>
+                    <button type="submit" class="w-full py-3.5 bg-gradient-to-r from-pink-500 to-rose-400 text-white font-bold rounded-xl shadow-lg shadow-pink-200 transition active:scale-98 text-sm mt-2 cursor-pointer">
+                        Xác Nhận Cộng 1 Ô & Lưu Tên Nhân Viên
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div id="detailModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl max-h-[85vh] flex flex-col">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 id="detTitle" class="text-base font-bold text-gray-800">Chi Tiết Thẻ</h3>
+                    <button onclick="closeModal('detailModal')" class="text-gray-400 hover:text-gray-600 w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div id="detSummary" class="bg-pink-50/60 p-3 rounded-2xl mb-3 text-xs space-y-1.5 border border-pink-100"></div>
+                <div class="flex justify-between items-center mb-2">
+                    <h4 class="text-[11px] font-bold uppercase tracking-wider text-pink-500">Lịch Sử Làm Dịch Vụ & Nhân Viên</h4>
+                    <button onclick="resetCard()" class="text-[11px] text-rose-500 font-bold hover:underline cursor-pointer">Làm mới thẻ (Về ô 0)</button>
+                </div>
+                <div id="detHistory" class="space-y-2 overflow-y-auto flex-grow pr-1"></div>
+                <div class="mt-4 pt-3 border-t border-gray-100 flex justify-between items-center">
+                    <button type="button" onclick="deleteCurrentCustomer()" class="text-red-500 hover:text-red-700 text-xs font-semibold flex items-center p-2.5 bg-red-50 rounded-xl cursor-pointer border border-red-100">
+                        <i class="fa-solid fa-trash-can mr-1.5 text-sm"></i> Xóa Khách Hàng
+                    </button>
+                    <button onclick="closeModal('detailModal')" class="px-4 py-2 bg-gray-100 text-gray-700 text-xs font-bold rounded-xl cursor-pointer">Đóng</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="toast" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-gray-900/95 backdrop-blur text-white px-4 py-2.5 rounded-full text-xs font-medium shadow-xl transition-all duration-300 opacity-0 pointer-events-none z-50">
+            Thành công
+        </div>
+
+    </div>
+
+    <script>
+        const STAFF_PIN = "3979";
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwNsVIGA8rNB9FIg84m_vRNk4M5itqH-QcQ8_mAyvxT_GSvJAnRi8mqam214xbw0wZw4A/exec";
+
+        let currentUser = null;
+        try {
+            currentUser = JSON.parse(localStorage.getItem('annhien_user_v9'));
+        } catch(e) {
+            currentUser = null;
+        }
+
+        let currentTab = 'all';
+        let activeCustomerId = null;
+        let customers = [];
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const staffName = document.getElementById('loginUser').value.trim();
+            const pinInput = document.getElementById('loginPin').value.trim();
+            const errorEl = document.getElementById('loginError');
+
+            if (pinInput !== STAFF_PIN) {
+                errorEl.classList.remove('hidden');
+                document.getElementById('loginPin').value = '';
+                return;
+            }
+
+            errorEl.classList.add('hidden');
+            currentUser = { name: staffName };
+            localStorage.setItem('annhien_user_v9', JSON.stringify(currentUser));
+            
+            checkLoginState();
+            showToast(`Chào mừng ${staffName} đã đăng nhập!`);
+        }
+
+        function logout() {
+            if (confirm("Bạn có muốn khóa màn hình ứng dụng không?")) {
+                localStorage.removeItem('annhien_user_v9');
+                currentUser = null;
+                document.getElementById('loginPin').value = '';
+                document.getElementById('loginUser').value = '';
+                checkLoginState();
+                showToast("Đã khóa hệ thống bảo mật.");
+            }
+        }
+
+        function checkLoginState() {
+            if (currentUser) {
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('mainApp').classList.remove('hidden');
+                document.getElementById('managerInfo').innerText = `Nhân viên: ${currentUser.name}`;
+                syncDataFromCloud();
+            } else {
+                document.getElementById('loginScreen').classList.remove('hidden');
+                document.getElementById('mainApp').classList.add('hidden');
+            }
+        }
+
+        async function syncDataFromCloud() {
+            showToast("Đang đồng bộ dữ liệu đám mây...");
+            fetchDataDirect();
+        }
+
+        async function fetchDataDirect() {
+            try {
+                const res = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: 'getData' })
+                });
+                const data = await res.json();
+                if (Array.isArray(data) && data.length > 0) {
+                    customers = data;
+                    localStorage.setItem('annhien_customers_v9', JSON.stringify(customers));
+                    renderCustomers();
+                    showToast("Đã đồng bộ dữ liệu mới nhất!");
+                } else {
+                    loadLocalFallback();
+                }
+            } catch (err) {
+                loadLocalFallback();
+            }
+        }
+
+        function loadLocalFallback() {
+            try {
+                customers = JSON.parse(localStorage.getItem('annhien_customers_v9')) || [];
+            } catch(e) {
+                customers = [];
+            }
+            renderCustomers();
+            showToast("Đang dùng dữ liệu lưu tạm.");
+        }
+
+        async function saveToCloudAndStorage() {
+            localStorage.setItem('annhien_customers_v9', JSON.stringify(customers));
+            renderCustomers();
+
+            try {
+                await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'saveData', customers: customers })
+                });
+            } catch (e) {
+                console.error("Lỗi đồng bộ cloud:", e);
+            }
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.innerText = message;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 2500);
+        }
+
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.remove('hidden');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
+        }
+
+        function isInactiveOver12Months(lastVisitDateStr) {
+            if (!lastVisitDateStr) return false;
+            const parts = lastVisitDateStr.split('/');
+            if (parts.length !== 3) return false;
+            const lastDate = new Date(`${parts[2]}-${parts[1]}-${parts[0]}`);
+            const now = new Date();
+            const diffTime = Math.abs(now - lastDate);
+            const diffDays = diffTime / (1000 * 60 * 60 * 24);
+            return diffDays > 365;
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.getElementById('tabAll').className = tab === 'all' ? 'flex-1 py-2 rounded-xl bg-white text-pink-600 shadow-sm transition cursor-pointer' : 'flex-1 py-2 rounded-xl text-white hover:bg-white/10 transition cursor-pointer';
+            document.getElementById('tabVip').className = tab === 'vip' ? 'flex-1 py-2 rounded-xl bg-white text-pink-600 shadow-sm transition cursor-pointer' : 'flex-1 py-2 rounded-xl text-white hover:bg-white/10 transition cursor-pointer';
+            document.getElementById('tabInactive').className = tab === 'inactive' ? 'flex-1 py-2 rounded-xl bg-white text-pink-600 shadow-sm transition cursor-pointer' : 'flex-1 py-2 rounded-xl text-white hover:bg-white/10 transition cursor-pointer';
+            renderCustomers();
+        }
+
+        function renderCustomers(filterText = '') {
+            const listEl = document.getElementById('customerList');
+            const emptyEl = document.getElementById('emptyState');
+            
+            const totalCust = customers.length;
+            const vipCust = customers.filter(c => Number(c.totalSpent) > 3000000).length;
+
+            document.getElementById('statTotalCust').innerText = totalCust;
+            document.getElementById('statVipCust').innerText = vipCust;
+
+            let filtered = customers.filter(c => 
+                c.name.toLowerCase().includes(filterText.toLowerCase()) || 
+                (c.phone && String(c.phone).includes(filterText))
+            );
+
+            if (currentTab === 'vip') {
+                filtered = filtered.filter(c => Number(c.totalSpent) > 3000000);
+            } else if (currentTab === 'inactive') {
+                filtered = filtered.filter(c => isInactiveOver12Months(c.lastVisitDate));
+            }
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            
+            listEl.innerHTML = filtered.map(c => {
+                const currentVisits = Number(c.visits) || 0;
+                const completedCycles = Math.floor((currentVisits - 1) / 10);
+                const isVip = Number(c.totalSpent) > 3000000;
+                const isInactive = isInactiveOver12Months(c.lastVisitDate);
+
+                let slotsHTML = '';
+                for (let i = 1; i <= 10; i++) {
+                    let isChecked = i <= (currentVisits % 10 === 0 && currentVisits > 0 ? 10 : currentVisits % 10);
+                    let isSpecial5 = (i === 5);
+                    let isSpecial10 = (i === 10);
+
+                    let bgClass = "bg-gray-50 border-pink-100 text-gray-300";
+                    let iconOrText = i;
+
+                    if (isChecked) {
+                        bgClass = "bg-pink-500 text-white border-pink-500 shadow-xs";
+                        iconOrText = '<i class="fa-solid fa-check text-[9px]"></i>';
+                    }
+
+                    let extraRing = "";
+                    if (isSpecial5) {
+                        extraRing = isChecked ? "ring-2 ring-rose-300" : "border-dashed border-rose-300 text-rose-500 font-bold bg-rose-50/50";
+                        if (!isChecked) iconOrText = "5%";
+                    }
+                    if (isSpecial10) {
+                        extraRing = isChecked ? "ring-2 ring-pink-600" : "border-dashed border-pink-400 text-pink-600 font-bold bg-pink-50/50";
+                        if (!isChecked) iconOrText = "10%";
+                    }
+
+                    slotsHTML += `
+                        <div class="w-6 h-6 rounded-lg flex items-center justify-center text-[9px] font-bold border transition ${bgClass} ${extraRing}">
+                            ${iconOrText}
+                        </div>
+                    `;
+                }
+
+                let currentPerk = "Chưa ưu đãi";
+                const remInCycle = currentVisits % 10;
+                if (remInCycle === 5) currentPerk = "🎁 Giảm 5%";
+                else if (remInCycle === 0 && currentVisits > 0) currentPerk = "👑 Giảm 10%";
+                else if (remInCycle > 5) currentPerk = `Còn ${10 - remInCycle} ô (10%)`;
+                else currentPerk = `Còn ${5 - remInCycle} ô (5%)`;
+
+                return `
+                    <div class="bg-white border ${isVip ? 'border-yellow-300 bg-gradient-to-br from-white to-yellow-50/20' : 'border-pink-100'} rounded-3xl p-4 shadow-sm hover:shadow-md transition relative">
+                        <div class="flex justify-between items-start mb-2.5">
+                            <div onclick="openDetail(${c.id})" class="cursor-pointer flex-grow">
+                                <div class="flex items-center space-x-2">
+                                    <h3 class="font-bold text-gray-900 text-base">${c.name}</h3>
+                                    ${isVip ? '<span class="bg-yellow-100 text-yellow-700 text-[10px] font-extrabold px-2 py-0.5 rounded-full flex items-center"><i class="fa-solid fa-crown text-[9px] mr-1"></i>VIP</span>' : ''}
+                                    ${isInactive ? '<span class="bg-gray-100 text-gray-500 text-[10px] font-semibold px-2 py-0.5 rounded-full">Lâu không đến</span>' : ''}
+                                </div>
+                                <div class="flex items-center space-x-3 text-xs text-gray-400 mt-1">
+                                    <span><i class="fa-solid fa-phone mr-1 text-pink-400"></i>${c.phone || 'Không có SĐT'}</span>
+                                    <span><i class="fa-solid fa-calendar-days mr-1 text-pink-400"></i>Đến: ${c.lastVisitDate || 'Chưa rõ'}</span>
+                                </div>
+                            </div>
+                            <div>
+                                <button onclick="openCheckin(${c.id})" class="bg-gradient-to-r from-pink-500 to-rose-400 hover:opacity-95 text-white text-xs px-3 py-2 rounded-2xl font-bold shadow-sm transition active:scale-95 flex items-center space-x-1 cursor-pointer">
+                                    <i class="fa-solid fa-plus"></i>
+                                    <span>Check-in</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div onclick="openDetail(${c.id})" class="cursor-pointer my-2.5 bg-pink-50/30 p-2.5 rounded-2xl border border-pink-100/80">
+                            <div class="flex justify-between items-center mb-1.5 text-[10px]">
+                                <span class="font-bold text-pink-500 uppercase tracking-wider">Thẻ 10 Ô (Vòng ${completedCycles + 1})</span>
+                                <span class="font-bold text-rose-500">${currentPerk}</span>
+                            </div>
+                            <div class="grid grid-cols-10 gap-1">
+                                ${slotsHTML}
+                            </div>
+                        </div>
+
+                        <div onclick="openDetail(${c.id})" class="cursor-pointer pt-2 border-t border-gray-100 flex justify-between items-center text-xs">
+                            <div>
+                                <span class="text-gray-400 text-[11px]">Tổng chi:</span> 
+                                <span class="font-bold text-pink-600">${formatCurrency(c.totalSpent)}</span>
+                            </div>
+                            <div class="text-gray-500 truncate max-w-[170px] text-right text-[11px]">
+                                <span class="text-gray-400">Kiểu:</span> ${c.lastNote || 'Chưa ghi chú'}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function filterCustomers() {
+            const query = document.getElementById('searchInput').value;
+            renderCustomers(query);
+        }
+
+        function addCustomer(e) {
+            e.preventDefault();
+            const name = document.getElementById('custName').value.trim();
+            const phone = document.getElementById('custPhone').value.trim();
+            const amount = parseFloat(document.getElementById('custAmount').value) || 0;
+            const note = document.getElementById('custNote').value.trim() || 'Nối mới lần đầu';
+            const staffName = currentUser ? currentUser.name : "Quản lý";
+
+            const today = new Date();
+            const dateStr = String(today.getDate()).padStart(2, '0') + '/' + String(today.getMonth() + 1).padStart(2, '0') + '/' + today.getFullYear();
+
+            const newCust = {
+                id: Date.now(),
+                name: name,
+                phone: phone,
+                visits: 1,
+                totalSpent: amount,
+                lastNote: note,
+                lastVisitDate: dateStr,
+                history: [
+                    { date: dateStr, amount: amount, note: note + " (Tạo thẻ mới)", staff: staffName }
+                ]
+            };
+
+            customers.unshift(newCust);
+            saveToCloudAndStorage();
+            closeModal('customerModal');
+            document.getElementById('customerForm').reset();
+            showToast(`Đã tạo thẻ tích điểm & ghi nhận nhân viên ${staffName}!`);
+        }
+
+        function openCheckin(id) {
+            const c = customers.find(x => x.id === id);
+            if (!c) return;
+            activeCustomerId = id;
+            document.getElementById('checkinCustInfo').innerHTML = `Khách hàng: <b>${c.name}</b> (Đang ở lần ghé thứ <b>${c.visits}</b>)<br>Nhân viên thực hiện hiện tại: <span class="text-rose-500 font-bold">${currentUser ? currentUser.name : 'Chưa rõ'}</span>`;
+            document.getElementById('checkinAmount').value = '';
+            document.getElementById('checkinNote').value = '';
+            openModal('checkinModal');
+        }
+
+        function submitCheckin(e) {
+            e.preventDefault();
+            const amount = parseFloat(document.getElementById('checkinAmount').value) || 0;
+            let note = document.getElementById('checkinNote').value.trim() || 'Dặm / làm mới mi';
+            const staffName = currentUser ? currentUser.name : "Nhân viên";
+
+            const today = new Date();
+            const dateStr = String(today.getDate()).padStart(2, '0') + '/' + String(today.getMonth() + 1).padStart(2, '0') + '/' + today.getFullYear();
+
+            const c = customers.find(x => x.id === activeCustomerId);
+            if (c) {
+                c.visits = Number(c.visits) + 1;
+                c.totalSpent = Number(c.totalSpent) + amount;
+                c.lastVisitDate = dateStr;
+
+                let perkText = "";
+                if (c.visits % 10 === 5) {
+                    perkText = " [GIẢM 5%] ";
+                } else if (c.visits % 10 === 0) {
+                    perkText = " [GIẢM 10%] ";
+                }
+
+                c.lastNote = note + perkText + ` (NV: ${staffName})`;
+                if (!Array.isArray(c.history)) c.history = [];
+                c.history.unshift({ date: dateStr, amount: amount, note: note + perkText, staff: staffName });
+                
+                saveToCloudAndStorage();
+                closeModal('checkinModal');
+                showToast(`Check-in thành công bởi nhân viên ${staffName}!`);
+            }
+        }
+
+        function openDetail(id) {
+            const c = customers.find(x => x.id === id);
+            if (!c) return;
+            activeCustomerId = id;
+
+            const isVip = Number(c.totalSpent) > 3000000;
+
+            document.getElementById('detTitle').innerText = `Thẻ Tích Điểm: ${c.name}`;
+            document.getElementById('detSummary').innerHTML = `
+                <div class="flex justify-between"><span>Số điện thoại:</span> <strong>${c.phone || 'Không có'}</strong></div>
+                <div class="flex justify-between"><span>Phân loại khách:</span> <strong class="${isVip ? 'text-yellow-600' : 'text-gray-700'}">${isVip ? '👑 KHÁCH HÀNG VIP' : 'Khách hàng thường'}</strong></div>
+                <div class="flex justify-between"><span>Số lần ghé thăm:</span> <strong class="text-pink-600">${c.visits} lần (Ô số ${(c.visits - 1) % 10 + 1})</strong></div>
+                <div class="flex justify-between"><span>Tổng chi tiêu:</span> <strong class="text-pink-600">${formatCurrency(c.totalSpent)}</strong></div>
+                <div class="flex justify-between"><span>Ngày ghé gần nhất:</span> <strong>${c.lastVisitDate || 'Chưa rõ'}</strong></div>
+            `;
+
+            const historyEl = document.getElementById('detHistory');
+            if (c.history && c.history.length > 0) {
+                historyEl.innerHTML = c.history.map((h, idx) => `
+                    <div class="bg-gray-50 p-2.5 rounded-xl text-xs space-y-1 border border-gray-100">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <span class="font-bold text-gray-700">${h.date}</span> - <span class="text-pink-600 font-bold">${formatCurrency(h.amount)}</span>
+                            </div>
+                            <span class="text-[10px] bg-pink-100 text-pink-600 px-2 py-0.5 rounded-full font-bold">Lần ${c.history.length - idx}</span>
+                        </div>
+                        <p class="text-gray-500 text-[11px]">Ghi chú: ${h.note}</p>
+                        <p class="text-rose-500 font-semibold text-[11px]"><i class="fa-solid fa-user-tag mr-1"></i>Thực hiện bởi: ${h.staff || 'Chưa rõ'}</p>
+                    </div>
+                `).join('');
+            } else {
+                historyEl.innerHTML = '<p class="text-xs text-gray-400 text-center py-4">Chưa có lịch sử dịch vụ.</p>';
+            }
+
+            openModal('detailModal');
+        }
+
+        function resetCard() {
+            if (confirm("Bạn có muốn làm mới thẻ tích điểm này về ô 0 để bắt đầu chu kỳ mới không?")) {
+                const c = customers.find(x => x.id === activeCustomerId);
+                const staffName = currentUser ? currentUser.name : "Quản lý";
+                if (c) {
+                    c.visits = 0;
+                    const today = new Date();
+                    const dateStr = String(today.getDate()).padStart(2, '0') + '/' + String(today.getMonth() + 1).padStart(2, '0') + '/' + today.getFullYear();
+                    if (!Array.isArray(c.history)) c.history = [];
+                    c.history.unshift({ date: dateStr, amount: 0, note: "Làm mới thẻ tích điểm chu kỳ mới", staff: staffName });
+                    saveToCloudAndStorage();
+                    openDetail(activeCustomerId);
+                    showToast("Đã làm mới thẻ tích điểm!");
+                }
+            }
+        }
+
+        function deleteCurrentCustomer() {
+            const c = customers.find(x => x.id === activeCustomerId);
+            const msg = c && isInactiveOver12Months(c.lastVisitDate) 
+                ? `Khách hàng này đã lâu không đến (>12 tháng). Bạn có chắc chắn muốn xóa vĩnh viễn không?`
+                : `Bạn có chắc chắn muốn xóa thẻ của khách hàng này không?`;
+
+            if (confirm(msg)) {
+                customers = customers.filter(x => x.id !== activeCustomerId);
+                saveToCloudAndStorage();
+                closeModal('detailModal');
+                showToast("Đã xóa khách hàng thành công!");
+            }
+        }
+
+        checkLoginState();
+    </script>
+</body>
+</html>
+
+
